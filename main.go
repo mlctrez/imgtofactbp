@@ -1,7 +1,7 @@
 package main
 
 import (
-	"github.com/maxence-charriere/go-app/v9/pkg/app"
+	"github.com/maxence-charriere/go-app/v10/pkg/app"
 	"github.com/mlctrez/imgtofactbp/pages"
 )
 
@@ -25,7 +25,7 @@ func buildHandler() *app.Handler {
 }
 
 func main() {
-	app.Route("/", &pages.Index{})
+	app.Route("/", app.NewZeroComponentFactory(&pages.Index{}))
 	app.RunWhenOnBrowser()
 	httpServer()
 }

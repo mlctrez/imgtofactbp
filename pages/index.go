@@ -11,7 +11,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/maxence-charriere/go-app/v9/pkg/app"
+	"github.com/maxence-charriere/go-app/v10/pkg/app"
 	"github.com/mlctrez/factbp/blueprint"
 	"github.com/mlctrez/imgtofactbp/components/clipboard"
 	"github.com/mlctrez/imgtofactbp/components/filepicker"
@@ -465,12 +465,12 @@ func (i *Index) Render() app.UI {
 						OnClick(func(ctx app.Context, e app.Event) { i.picker.Open() }),
 					app.Span().Class("upload-hint").Text("Click Original, drop an image anywhere, or press Ctrl+V / ⌘V to paste"),
 				),
-				app.If(i.imageName != "",
-					app.Div().Class("image-meta").Body(
+				app.If(i.imageName != "", func() app.UI {
+					return app.Div().Class("image-meta").Body(
 						app.Span().Class("meta-pill").Text(i.imageName),
 						app.Span().Class("meta-dims").Text(i.imageDims),
-					),
-				),
+					)
+				}),
 			),
 			app.Section().Class("preview-grid").Body(
 				app.Div().ID("uploadCard").Class("card preview-card preview-card-interactive").

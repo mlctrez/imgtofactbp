@@ -1,6 +1,6 @@
 package pages
 
-import "github.com/maxence-charriere/go-app/v9/pkg/app"
+import "github.com/maxence-charriere/go-app/v10/pkg/app"
 
 // AppUpdateBanner shows a dark-mode banner when a newer PWA version is available.
 type AppUpdateBanner struct {
