@@ -1,79 +1,120 @@
-const cacheName = "app-" + "b449a7f679f3b378ba7e108cd812e83fe239f6a8";
-const resourcesToCache = ["/imgtofactbp","/imgtofactbp/app.css","/imgtofactbp/app.js","/imgtofactbp/manifest.webmanifest","/imgtofactbp/wasm_exec.js","/imgtofactbp/web/app.wasm","/imgtofactbp/web/logo-192.png","/imgtofactbp/web/logo-512.png","/imgtofactbp/web/style.css","https://cdnjs.cloudflare.com/ajax/libs/material-components-web/13.0.0/material-components-web.min.css","https://cdnjs.cloudflare.com/ajax/libs/material-components-web/13.0.0/material-components-web.min.js","https://fonts.googleapis.com/css2?family=Roboto\u0026display=swap","https://fonts.googleapis.com/icon?family=Material+Icons"];
+// -----------------------------------------------------------------------------
+// PWA
+// -----------------------------------------------------------------------------
+const cacheName = "app-" + "3080aacb7e964865244f29d4cfc7593ec72c5e09";
+const resourcesToCache = ["/imgtofactbp/web/style.css","/imgtofactbp/web/logo-512.png","/imgtofactbp/web/logo-192.png","/imgtofactbp/web/app.wasm","/imgtofactbp/wasm_exec.js","/imgtofactbp/manifest.webmanifest","/imgtofactbp/app.js","/imgtofactbp/app.css","/imgtofactbp"];
 
-self.addEventListener("install", (event) => {
-  console.log("installing app worker b449a7f679f3b378ba7e108cd812e83fe239f6a8");
-
-  event.waitUntil(
-    caches
-      .open(cacheName)
-      .then((cache) => {
-        return cache.addAll(resourcesToCache);
-      })
-      .then(() => {
-        self.skipWaiting();
-      })
-  );
+self.addEventListener("install", async (event) => {
+  try {
+    console.log("installing app worker 3080aacb7e964865244f29d4cfc7593ec72c5e09");
+    await installWorker();
+    await self.skipWaiting();
+  } catch (error) {
+    console.error("error during installation:", error);
+  }
 });
 
-self.addEventListener("activate", (event) => {
-  event.waitUntil(
-    caches.keys().then((keyList) => {
-      return Promise.all(
-        keyList.map((key) => {
-          if (key !== cacheName) {
-            return caches.delete(key);
-          }
-        })
-      );
+async function installWorker() {
+  const cache = await caches.open(cacheName);
+  await cache.addAll(resourcesToCache);
+}
+
+self.addEventListener("activate", async (event) => {
+  try {
+    await deletePreviousCaches(); // Await cache cleanup
+    await self.clients.claim(); // Ensure the service worker takes control of the clients
+    console.log("app worker 3080aacb7e964865244f29d4cfc7593ec72c5e09 is activated");
+  } catch (error) {
+    console.error("error during activation:", error);
+  }
+});
+
+async function deletePreviousCaches() {
+  const keys = await caches.keys();
+  await Promise.all(
+    keys.map(async (key) => {
+      if (key !== cacheName) {
+        try {
+          console.log("deleting", key, "cache");
+          await caches.delete(key);
+        } catch (err) {
+          console.error("deleting", key, "cache failed:", err);
+        }
+      }
     })
   );
-  console.log("app worker b449a7f679f3b378ba7e108cd812e83fe239f6a8 is activated");
-});
+}
 
 self.addEventListener("fetch", (event) => {
-  event.respondWith(
-    caches.match(event.request).then((response) => {
-      return response || fetch(event.request);
-    })
+  event.respondWith(fetchWithCache(event.request));
+});
+
+async function fetchWithCache(request) {
+  const cachedResponse = await caches.match(request);
+  if (cachedResponse) {
+    return cachedResponse;
+  }
+  return await fetch(request);
+}
+
+// -----------------------------------------------------------------------------
+// Push Notifications
+// -----------------------------------------------------------------------------
+self.addEventListener("push", (event) => {
+  event.waitUntil((async () => {
+    let notification;
+
+    try {
+      notification = event.data ? event.data.json() : null;
+    } catch {
+      notification = null;
+    }
+
+    if (!notification) {
+      return;
+    }
+
+    await showNotification(self.registration, notification);
+  })());
+});
+
+self.addEventListener("message", (event) => {
+  const msg = event.data;
+  if (!msg || msg.type !== "goapp:notify") {
+    return;
+  }
+
+  event.waitUntil(
+    showNotification(self.registration, msg.options)
   );
 });
 
-self.addEventListener("push", (event) => {
-  if (!event.data || !event.data.text()) {
-    return;
-  }
+async function showNotification(registration, notification) {
+  const title = notification.title || "Notification";
 
-  const notification = JSON.parse(event.data.text());
-  if (!notification) {
-    return;
-  }
-
-  const title = notification.title;
-  delete notification.title;
-
-  if (!notification.data) {
-    notification.data = {};
-  }
   let actions = [];
   for (let i in notification.actions) {
     const action = notification.actions[i];
-
     actions.push({
       action: action.action,
       path: action.path,
     });
-
     delete action.path;
   }
-  notification.data.goapp = {
-    path: notification.path,
-    actions: actions,
-  };
-  delete notification.path;
 
-  event.waitUntil(self.registration.showNotification(title, notification));
-});
+  await registration.showNotification(title, {
+    body: notification.body,
+    icon: notification.icon,
+    badge: notification.badge,
+    actions: notification.actions,
+    data: {
+      goapp: {
+        path: notification.path,
+        actions: actions
+      }
+    }
+  });
+}
 
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();

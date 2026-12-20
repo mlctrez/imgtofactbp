@@ -5,19 +5,19 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/maxence-charriere/go-app/v9/pkg/app"
-	"github.com/mlctrez/imgtofactbp/components"
+	"github.com/maxence-charriere/go-app/v10/pkg/app"
 )
 
-// Clipboard allows copy and paste operations as go-app Actions
+// Clipboard allows copy and paste operations as go-app Actions.
 //
-// ID is required
+// ID is required.
 type Clipboard struct {
 	app.Compo
-	ID string
+	ID            string
+	pasteListener app.Func
 }
 
-// PasteData is the type and data pasted into the clipboard
+// PasteData is the type and data pasted into the clipboard.
 type PasteData struct {
 	Type string
 	Data string
@@ -35,73 +35,180 @@ func (c *Clipboard) Render() app.UI {
 	if c.ID == "" {
 		panic("Clipboard must have an ID set")
 	}
-	return app.Div().ID(c.ID).Style("display", "none").Text("clipboard component")
+	return app.Div().ID(c.ID).Style("display", "none")
 }
 
-func (c *Clipboard) WriteText(value string) {
-	if cb, ok := (components.ValueHelper{Root: app.Window()}.Get("navigator", "clipboard")); ok {
-		cb.Call("writeText", value)
+// WriteText writes text to the clipboard and invokes onDone with any error.
+func (c *Clipboard) WriteText(value string, onDone func(err error)) {
+	nav := app.Window().Get("navigator")
+	if nav.Truthy() {
+		cb := nav.Get("clipboard")
+		if cb.Truthy() && cb.Get("writeText").Truthy() {
+			promise := cb.Call("writeText", value)
+			var onResolve, onReject app.Func
+			onResolve = app.FuncOf(func(this app.Value, args []app.Value) interface{} {
+				onResolve.Release()
+				onReject.Release()
+				if onDone != nil {
+					onDone(nil)
+				}
+				return nil
+			})
+			onReject = app.FuncOf(func(this app.Value, args []app.Value) interface{} {
+				onResolve.Release()
+				onReject.Release()
+				if copyFallback(value) {
+					if onDone != nil {
+						onDone(nil)
+					}
+					return nil
+				}
+				msg := "clipboard write denied"
+				if len(args) > 0 && args[0].Truthy() {
+					msg = args[0].Call("toString").String()
+				}
+				if onDone != nil {
+					onDone(errors.New(msg))
+				}
+				return nil
+			})
+			promise.Call("then", onResolve, onReject)
+			return
+		}
 	}
+	if copyFallback(value) {
+		if onDone != nil {
+			onDone(nil)
+		}
+		return
+	}
+	if onDone != nil {
+		onDone(errors.New("clipboard API unavailable"))
+	}
+}
+
+func copyFallback(value string) bool {
+	doc := app.Window().Get("document")
+	if !doc.Truthy() {
+		return false
+	}
+	ta := doc.Call("createElement", "textarea")
+	ta.Set("value", value)
+	ta.Get("style").Set("position", "fixed")
+	ta.Get("style").Set("opacity", "0")
+	body := doc.Get("body")
+	body.Call("appendChild", ta)
+	ta.Call("focus")
+	ta.Call("select")
+	ok := doc.Call("execCommand", "copy").Bool()
+	body.Call("removeChild", ta)
+	return ok
 }
 
 func (c *Clipboard) OnMount(ctx app.Context) {
-	app.Window().AddEventListener("paste", c.pasteEventListener)
+	// Attach directly to window with app.FuncOf so we read clipboardData
+	// synchronously during the paste event before the browser clears it.
+	// go-app's Window().AddEventListener dispatches asynchronously via Emit,
+	// by which time e.clipboardData.items is already empty.
+	c.pasteListener = app.FuncOf(func(this app.Value, args []app.Value) interface{} {
+		if len(args) == 0 {
+			return nil
+		}
+		c.handlePasteEvent(ctx, args[0])
+		return nil
+	})
+	app.Window().Call("addEventListener", "paste", c.pasteListener)
 }
 
-func (c *Clipboard) pasteEventListener(ctx app.Context, e app.Event) {
+func (c *Clipboard) OnDismount() {
+	if c.pasteListener != nil {
+		app.Window().Call("removeEventListener", "paste", c.pasteListener)
+		c.pasteListener.Release()
+		c.pasteListener = nil
+	}
+}
 
-	list, ok := components.ValueHelper{Root: e}.List("clipboardData", "items")
-	if !ok {
-		fmt.Println("paste with no list")
+func (c *Clipboard) handlePasteEvent(ctx app.Context, event app.Value) {
+	cd := event.Get("clipboardData")
+	if !cd.Truthy() {
 		return
 	}
-	for i, item := range list {
-		clipboardItem, err := c.readPasteData(item)
-		if err == ProtectedData {
-			continue
-		}
-		if err != nil {
-			fmt.Println("error reading clipboard item", i, err)
-			continue
-		}
-		ctx.NewActionWithValue("Clipboard:paste", clipboardItem, app.Tag{Name: "id", Value: c.ID})
+
+	file, mimeType := extractImageFile(cd)
+	if file == nil {
+		return
 	}
-}
 
-var ProtectedData = errors.New("protected data")
+	event.Call("preventDefault")
 
-func (c *Clipboard) readPasteData(item app.Value) (result *PasteData, err error) {
-	result = &PasteData{Type: item.Get("type").String()}
-	switch item.Get("kind").String() {
-	case "string":
-		done := make(chan bool)
-		item.Call("getAsString", app.FuncOf(func(this app.Value, args []app.Value) interface{} {
-			result.Data = args[0].String()
-			done <- true
-			return nil
-		}))
-		<-done
-	case "file":
-		done := make(chan bool)
-		reader := app.Window().Get("FileReader").New()
-		reader.Set("onloadend", app.FuncOf(func(this app.Value, args []app.Value) interface{} {
-			done <- true
-			return nil
-		}))
-		reader.Call("readAsDataURL", item.Call("getAsFile"))
-		<-done
+	reader := app.Window().Get("FileReader").New()
+	var onLoadEnd app.Func
+	onLoadEnd = app.FuncOf(func(this app.Value, args []app.Value) interface{} {
+		defer onLoadEnd.Release()
 		if reader.Get("error").Truthy() {
-			// TODO: extract real error from reader.Get("error")
-			return nil, errors.New("error reading clipboard data")
+			return nil
 		}
-		result.Data = reader.Get("result").String()
-	default:
-		return nil, ProtectedData
-	}
-	return result, nil
+		dataURL := reader.Get("result").String()
+		if mimeType == "" && strings.HasPrefix(dataURL, "data:") {
+			if idx := strings.Index(dataURL, ";"); idx > 5 {
+				mimeType = dataURL[5:idx]
+			}
+		}
+		ctx.NewActionWithValue("Clipboard:paste", &PasteData{
+			Type: mimeType,
+			Data: dataURL,
+		}, app.Tag{Name: "id", Value: c.ID})
+		return nil
+	})
+	reader.Set("onloadend", onLoadEnd)
+	reader.Call("readAsDataURL", file)
 }
 
-// HandlePaste registers a callback for this clipboard when the paste event occurs
+// extractImageFile synchronously grabs the first image/* File from clipboardData.items
+// or falls back to clipboardData.files.
+func extractImageFile(cd app.Value) (app.Value, string) {
+	items := cd.Get("items")
+	if items.Truthy() {
+		n := items.Length()
+		for i := 0; i < n; i++ {
+			item := items.Index(i)
+			if item.Get("kind").String() != "file" {
+				continue
+			}
+			itemType := item.Get("type").String()
+			if itemType != "" && !strings.HasPrefix(itemType, "image/") {
+				continue
+			}
+			file := item.Call("getAsFile")
+			if !file.Truthy() {
+				continue
+			}
+			ft := file.Get("type").String()
+			if ft == "" {
+				ft = itemType
+			}
+			if ft == "" || strings.HasPrefix(ft, "image/") {
+				return file, ft
+			}
+		}
+	}
+
+	files := cd.Get("files")
+	if files.Truthy() {
+		n := files.Length()
+		for i := 0; i < n; i++ {
+			file := files.Index(i)
+			ft := file.Get("type").String()
+			if strings.HasPrefix(ft, "image/") {
+				return file, ft
+			}
+		}
+	}
+
+	return nil, ""
+}
+
+// HandlePaste registers a callback for this clipboard when a matching paste event occurs.
 func (c *Clipboard) HandlePaste(ctx app.Context, prefix string, handler func(pasteData *PasteData)) {
 	ctx.Handle("Clipboard:paste", func(context app.Context, action app.Action) {
 		if data, ok := action.Value.(*PasteData); ok {

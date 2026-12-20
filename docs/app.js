@@ -1,12 +1,21 @@
 // -----------------------------------------------------------------------------
 // go-app
 // -----------------------------------------------------------------------------
-var goappNav = function () {};
-var goappOnUpdate = function () {};
-var goappOnAppInstallChange = function () {};
+var goappNav = function () { };
 
-const goappEnv = {"GOAPP_INTERNAL_URLS":"null","GOAPP_ROOT_PREFIX":"/imgtofactbp","GOAPP_STATIC_RESOURCES_URL":"/imgtofactbp","GOAPP_VERSION":"b449a7f679f3b378ba7e108cd812e83fe239f6a8"};
+var goappUpdatedBeforeWasmLoaded = false;
+var goappOnUpdate = function () {
+  goappUpdatedBeforeWasmLoaded = true;
+};
+
+var goappAppInstallChangedBeforeWasmLoaded = false;
+var goappOnAppInstallChange = function () {
+  goappAppInstallChangedBeforeWasmLoaded = true;
+};
+
+const goappEnv = {"GOAPP_INTERNAL_URLS":"null","GOAPP_ROOT_PREFIX":"/imgtofactbp","GOAPP_STATIC_RESOURCES_URL":"/imgtofactbp/web","GOAPP_VERSION":"3080aacb7e964865244f29d4cfc7593ec72c5e09"};
 const goappLoadingLabel = "{progress}%";
+const goappWasmContentLength = "";
 const goappWasmContentLengthHeader = "";
 
 let goappServiceWorkerRegistration;
@@ -26,13 +35,11 @@ async function goappInitServiceWorker() {
       const registration = await navigator.serviceWorker.register(
         "/imgtofactbp/app-worker.js"
       );
-
       goappServiceWorkerRegistration = registration;
       goappSetupNotifyUpdate(registration);
-      goappSetupAutoUpdate(registration);
       goappSetupPushNotification();
     } catch (err) {
-      console.error("goapp service worker registration failed", err);
+      console.error("goapp service worker registration failed: ", err);
     }
   }
 }
@@ -55,23 +62,20 @@ function goappSetupNotifyUpdate(registration) {
       if (!navigator.serviceWorker.controller) {
         return;
       }
-      if (newSW.state != "installed") {
-        return;
+
+      switch (newSW.state) {
+        case "activated":
+          goappOnUpdate();
       }
-      goappOnUpdate();
     });
   });
 }
 
-function goappSetupAutoUpdate(registration) {
-  const autoUpdateInterval = "0";
-  if (autoUpdateInterval == 0) {
+function goappTryUpdate() {
+  if (!goappServiceWorkerRegistration) {
     return;
   }
-
-  window.setInterval(() => {
-    registration.update();
-  }, autoUpdateInterval);
+  goappServiceWorkerRegistration.update();
 }
 
 // -----------------------------------------------------------------------------
@@ -85,12 +89,24 @@ function goappWatchForInstallable() {
 }
 
 function goappIsAppInstallable() {
-  return !goappIsAppInstalled() && deferredPrompt != null;
+  return !goappIsAppInstalled() && (deferredPrompt != null || goappIsAppleBrowser());
 }
 
 function goappIsAppInstalled() {
-  const isStandalone = window.matchMedia("(display-mode: standalone)").matches;
-  return isStandalone || navigator.standalone;
+  return navigator.standalone === true ||
+    window.matchMedia("(display-mode: standalone)").matches ||
+    document.referrer.startsWith('android-app://');
+}
+
+function goappIsAppleBrowser() {
+  const ua = navigator.userAgent;
+  const isIPadOS = /\bMacintosh\b/.test(ua) && navigator.maxTouchPoints > 1;
+  const isIOSFamily = /iP(hone|ad|od)/.test(ua) || isIPadOS;
+  const isMacSafari =
+    /\bMacintosh\b/.test(ua) &&
+    /\bSafari\b/.test(ua) &&
+    !/\bChrome\b|\bEdg\b|\bOPR\b|\bBrave\b/.test(ua);
+  return isIOSFamily || isMacSafari;
 }
 
 async function goappShowInstallPrompt() {
@@ -149,12 +165,21 @@ function goappNewNotification(jsonNotification) {
     path = "/";
   }
 
-  const webNotification = new Notification(title, notification);
+  if (!("serviceWorker" in navigator) || !goappServiceWorkerRegistration || !goappServiceWorkerRegistration.active) {
+    const webNotification = new Notification(title, notification);
 
-  webNotification.onclick = () => {
-    goappNav(path);
-    webNotification.close();
-  };
+    webNotification.onclick = () => {
+      goappNav(path);
+      webNotification.close();
+    };
+    return;
+  }
+
+  const serviceWorker = goappServiceWorkerRegistration.active;
+  serviceWorker.postMessage({
+    type: "goapp:notify",
+    options: notification,
+  });
 }
 
 // -----------------------------------------------------------------------------
@@ -240,12 +265,14 @@ function goappCanLoadWebAssembly() {
 async function fetchWithProgress(url, progess) {
   const response = await fetch(url);
 
-  let contentLength;
-  try {
-    contentLength = response.headers.get(goappWasmContentLengthHeader);
-  } catch {}
-  if (!goappWasmContentLengthHeader || !contentLength) {
-    contentLength = response.headers.get("Content-Length");
+  let contentLength = goappWasmContentLength;
+  if (contentLength <= 0) {
+    try {
+      contentLength = response.headers.get(goappWasmContentLengthHeader);
+    } catch { }
+    if (!goappWasmContentLengthHeader || !contentLength) {
+      contentLength = response.headers.get("Content-Length");
+    }
   }
 
   const total = parseInt(contentLength, 10);
@@ -260,7 +287,7 @@ async function fetchWithProgress(url, progess) {
       {
         async start(controller) {
           var reader = response.body.getReader();
-          for (;;) {
+          for (; ;) {
             var { done, value } = await reader.read();
 
             if (done) {
