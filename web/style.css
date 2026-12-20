@@ -556,8 +556,67 @@ html, body {
   gap: 8px;
 }
 
+/* How to use */
+.howto-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.howto-steps {
+  list-style: none;
+  counter-reset: howto;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.howto-step {
+  counter-increment: howto;
+  display: grid;
+  grid-template-columns: 24px 1fr;
+  grid-template-rows: auto 1fr;
+  column-gap: 10px;
+  row-gap: 2px;
+  align-items: start;
+  align-content: start;
+}
+
+.howto-step::before {
+  content: counter(howto);
+  grid-row: 1 / span 2;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--accent);
+  background: var(--accent-soft);
+  border: 1px solid rgba(240, 154, 43, 0.35);
+}
+
+.howto-title {
+  font-weight: 600;
+  color: var(--text);
+  line-height: 24px;
+}
+
+.howto-text {
+  grid-column: 2;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
 /* Responsive */
 @media (max-width: 900px) {
+  .howto-steps {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
   .options-grid {
     grid-template-columns: 1fr;
   }
@@ -569,6 +628,9 @@ html, body {
   }
   .main-content {
     padding: 14px;
+  }
+  .howto-steps {
+    grid-template-columns: 1fr;
   }
   .preview-grid {
     grid-template-columns: 1fr;

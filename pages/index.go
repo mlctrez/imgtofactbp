@@ -458,6 +458,7 @@ func (i *Index) Render() app.UI {
 			),
 		),
 		app.Main().Class("main-content").Body(
+			instructionsCard(),
 			app.Section().Class("card upload-bar").Body(
 				app.Div().Class("upload-bar-left").Body(
 					app.Button().Type("button").ID("chooseImageBtn").Class("btn btn-secondary").

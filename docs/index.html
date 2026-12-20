@@ -4,21 +4,21 @@
     <meta charset="UTF-8">
     <meta name="author" content="mlctrez">
     <meta name="description" content="A progressive web application for converting images to Factorio tile blueprints.">
-    <meta name="keywords" content="factorio, blueprint, image, convert">
+    <meta content="factorio, blueprint, image, convert" name="keywords">
     <meta name="theme-color" content="#0d1117">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <meta content="yes" name="mobile-web-app-capable">
+    <meta name="mobile-web-app-capable" content="yes">
     <meta property="og:url" content="https:///imgtofactbp">
-    <meta property="og:title" content="Image to Factorio Blueprint">
-    <meta property="og:description" content="A progressive web application for converting images to Factorio tile blueprints.">
+    <meta content="Image to Factorio Blueprint" property="og:title">
+    <meta content="A progressive web application for converting images to Factorio tile blueprints." property="og:description">
     <meta property="og:type" content="website">
-    <meta property="og:image" content="https://">
+    <meta content="https://" property="og:image">
     <title>Image to Factorio Blueprint</title>
     <link rel="icon" href="/imgtofactbp/web/icon.svg">
     <link rel="apple-touch-icon" href="/imgtofactbp/web/logo-192.png">
     <link rel="manifest" href="/imgtofactbp/manifest.webmanifest">
     <link href="/imgtofactbp/app.css" type="text/css" rel="stylesheet">
-    <link href="/imgtofactbp/web/style.css" type="text/css" rel="stylesheet">
+    <link rel="stylesheet" href="/imgtofactbp/web/style.css" type="text/css">
     <script defer src="/imgtofactbp/wasm_exec.js"></script>
     <script defer src="/imgtofactbp/app.js"></script>
   </head>
@@ -31,7 +31,7 @@
           <div class="drop-overlay-sub">PNG, JPEG, or GIF</div>
         </div>
       </div>
-      <input multiple="false" accept="image/*" type="file" id="hiddenFilePicker" style="display:none">
+      <input accept="image/*" type="file" id="hiddenFilePicker" style="display:none" multiple="false">
       <div id="clipboard" style="display:none"></div>
       <header class="app-header">
         <div class="header-inner">
@@ -51,6 +51,27 @@
         </div>
       </header>
       <main class="main-content">
+        <section id="howToUse" class="card howto-card">
+          <h2 class="section-title">How to use</h2>
+          <ol class="howto-steps">
+            <li class="howto-step">
+              <span class="howto-title">Load an image</span>
+              <span class="howto-text">Click Original, drop a file anywhere on the page, or paste with Ctrl+V / ⌘V. PNG, JPEG, and GIF are supported.</span>
+            </li>
+            <li class="howto-step">
+              <span class="howto-title">Tune the preview</span>
+              <span class="howto-text">Move the Threshold slider, and tick Invert if needed, until the Blueprint preview looks right. Dark pixels become placed tiles.</span>
+            </li>
+            <li class="howto-step">
+              <span class="howto-title">Choose tiles and widths</span>
+              <span class="howto-text">Pick the tile types and blueprint widths you want to generate.</span>
+            </li>
+            <li class="howto-step">
+              <span class="howto-title">Copy into Factorio</span>
+              <span class="howto-text">Click Copy blueprint, then open the Blueprint Library in Factorio (B), choose Import string, and paste.</span>
+            </li>
+          </ol>
+        </section>
         <section class="card upload-bar">
           <div class="upload-bar-left">
             <button type="button" id="chooseImageBtn" class="btn btn-secondary">Choose image</button>
@@ -64,7 +85,7 @@
               <span class="preview-hint">Click, drop, or paste</span>
             </div>
             <div class="preview-frame">
-              <img id="uploadedImage" class="preview-img" src="/imgtofactbp/web/logo-512.png" alt="Original image">
+              <img alt="Original image" id="uploadedImage" class="preview-img" src="/imgtofactbp/web/logo-512.png">
             </div>
           </div>
           <div class="card preview-card">
@@ -73,7 +94,7 @@
               <span class="preview-hint">16-bit luminance</span>
             </div>
             <div class="preview-frame">
-              <img id="grayScaleImage" class="preview-img" src="/imgtofactbp/web/logobw-512.png" alt="Grayscale preview">
+              <img alt="Grayscale preview" id="grayScaleImage" class="preview-img" src="/imgtofactbp/web/logobw-512.png">
             </div>
           </div>
           <div class="card preview-card">
@@ -82,7 +103,7 @@
               <span class="preview-hint">Dark pixels = placed tiles</span>
             </div>
             <div class="preview-frame">
-              <img id="blueprintRender" class="preview-img" src="/imgtofactbp/web/logobw-512.png" alt="Blueprint tile preview">
+              <img class="preview-img" src="/imgtofactbp/web/logobw-512.png" alt="Blueprint tile preview" id="blueprintRender">
             </div>
           </div>
         </section>
@@ -93,11 +114,11 @@
               <span id="thresholdValue" class="mono-badge">61% · 40000 / 65535</span>
             </div>
             <label class="toggle-pill">
-              <input id="invert" checked="false" type="checkbox">
+              <input type="checkbox" id="invert" checked="false">
               <span>Invert image</span>
             </label>
           </div>
-          <input value="40000" type="range" id="threshold" class="range-slider" min="0" max="65535" step="1.0000">
+          <input type="range" id="threshold" class="range-slider" min="0" max="65535" step="1.0000" value="40000">
         </section>
         <section class="options-grid">
           <div class="card option-card">
@@ -117,11 +138,11 @@
                 <span>landfill</span>
               </label>
               <label class="choice-pill">
-                <input type="checkbox" id="tile-stone-path" checked="false">
+                <input checked="false" type="checkbox" id="tile-stone-path">
                 <span>stone-path</span>
               </label>
               <label class="choice-pill choice-pill-checked">
-                <input type="checkbox" id="tile-concrete" checked>
+                <input checked type="checkbox" id="tile-concrete">
                 <span>concrete</span>
               </label>
               <label class="choice-pill">
@@ -133,7 +154,7 @@
                 <span>hazard-concrete-left</span>
               </label>
               <label class="choice-pill">
-                <input id="tile-hazard-concrete-right" checked="false" type="checkbox">
+                <input type="checkbox" id="tile-hazard-concrete-right" checked="false">
                 <span>hazard-concrete-right</span>
               </label>
               <label class="choice-pill">
@@ -141,7 +162,7 @@
                 <span>refined-hazard-concrete-left</span>
               </label>
               <label class="choice-pill">
-                <input type="checkbox" id="tile-refined-hazard-concrete-right" checked="false">
+                <input id="tile-refined-hazard-concrete-right" checked="false" type="checkbox">
                 <span>refined-hazard-concrete-right</span>
               </label>
               <label class="choice-pill">
@@ -162,7 +183,7 @@
               </div>
               <div class="quick-actions">
                 <button type="button" id="widthsAll" class="btn btn-ghost btn-sm">All</button>
-                <button id="widthsNone" class="btn btn-ghost btn-sm" type="button">None</button>
+                <button class="btn btn-ghost btn-sm" type="button" id="widthsNone">None</button>
               </div>
             </div>
             <div class="pill-grid pill-grid-widths">
@@ -199,15 +220,15 @@
                 <span>160</span>
               </label>
               <label class="choice-pill choice-pill-compact">
-                <input type="checkbox" id="width-180" checked="false">
+                <input checked="false" type="checkbox" id="width-180">
                 <span>180</span>
               </label>
               <label class="choice-pill choice-pill-compact">
-                <input id="width-200" checked="false" type="checkbox">
+                <input type="checkbox" id="width-200" checked="false">
                 <span>200</span>
               </label>
               <label class="choice-pill choice-pill-compact">
-                <input type="checkbox" id="width-220" checked="false">
+                <input id="width-220" checked="false" type="checkbox">
                 <span>220</span>
               </label>
               <label class="choice-pill choice-pill-compact">
@@ -227,7 +248,7 @@
                 <span>300</span>
               </label>
               <label class="choice-pill choice-pill-compact">
-                <input type="checkbox" id="width-320" checked="false">
+                <input checked="false" type="checkbox" id="width-320">
                 <span>320</span>
               </label>
               <label class="choice-pill choice-pill-compact">
@@ -235,29 +256,29 @@
                 <span>340</span>
               </label>
               <label class="choice-pill choice-pill-compact">
-                <input checked="false" type="checkbox" id="width-360">
+                <input id="width-360" checked="false" type="checkbox">
                 <span>360</span>
               </label>
               <label class="choice-pill choice-pill-compact">
-                <input type="checkbox" id="width-380" checked="false">
+                <input id="width-380" checked="false" type="checkbox">
                 <span>380</span>
               </label>
               <label class="choice-pill choice-pill-compact">
-                <input checked="false" type="checkbox" id="width-400">
+                <input type="checkbox" id="width-400" checked="false">
                 <span>400</span>
               </label>
             </div>
           </div>
         </section>
         <section class="card action-bar">
-          <button id="blueprint" class="btn btn-primary btn-lg" type="button">
+          <button type="button" id="blueprint" class="btn btn-primary btn-lg">
             <span>Copy blueprint</span>
           </button>
-          <div id="statusMsg" class="status-msg status-" role="status" aria-live="polite"></div>
+          <div aria-live="polite" id="statusMsg" class="status-msg status-" role="status"></div>
         </section>
       </main>
     </div>
-    <aside class="goapp-app-info" id="app-wasm-loader">
+    <aside id="app-wasm-loader" class="goapp-app-info">
       <img id="app-wasm-loader-icon" class="goapp-logo goapp-spin" alt="wasm loader icon" src="/imgtofactbp/web/logo-192.png">
       <p id="app-wasm-loader-label" class="goapp-label">0%</p>
     </aside>

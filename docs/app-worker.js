@@ -1,12 +1,12 @@
 // -----------------------------------------------------------------------------
 // PWA
 // -----------------------------------------------------------------------------
-const cacheName = "app-" + "3080aacb7e964865244f29d4cfc7593ec72c5e09";
+const cacheName = "app-" + "ce70a85b5ca1a18fec787e8afd7c412cb2502c4b";
 const resourcesToCache = ["/imgtofactbp/web/style.css","/imgtofactbp/web/logo-512.png","/imgtofactbp/web/logo-192.png","/imgtofactbp/web/app.wasm","/imgtofactbp/wasm_exec.js","/imgtofactbp/manifest.webmanifest","/imgtofactbp/app.js","/imgtofactbp/app.css","/imgtofactbp"];
 
 self.addEventListener("install", async (event) => {
   try {
-    console.log("installing app worker 3080aacb7e964865244f29d4cfc7593ec72c5e09");
+    console.log("installing app worker ce70a85b5ca1a18fec787e8afd7c412cb2502c4b");
     await installWorker();
     await self.skipWaiting();
   } catch (error) {
@@ -23,7 +23,7 @@ self.addEventListener("activate", async (event) => {
   try {
     await deletePreviousCaches(); // Await cache cleanup
     await self.clients.claim(); // Ensure the service worker takes control of the clients
-    console.log("app worker 3080aacb7e964865244f29d4cfc7593ec72c5e09 is activated");
+    console.log("app worker ce70a85b5ca1a18fec787e8afd7c412cb2502c4b is activated");
   } catch (error) {
     console.error("error during activation:", error);
   }
