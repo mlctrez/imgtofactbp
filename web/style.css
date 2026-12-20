@@ -577,9 +577,11 @@ html, body {
   counter-increment: howto;
   display: grid;
   grid-template-columns: 24px 1fr;
+  grid-template-rows: auto 1fr;
   column-gap: 10px;
   row-gap: 2px;
   align-items: start;
+  align-content: start;
 }
 
 .howto-step::before {
