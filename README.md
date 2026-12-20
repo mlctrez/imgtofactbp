@@ -1,7 +1,5 @@
 # imgtofactbp
 
-[![Go Report Card](https://badge.mlctrez.com/mlctrez/imgtofactbp)](https://goreportcard.com/report/github.com/mlctrez/imgtofactbp)
-
 A progressive web app that converts images to Factorio tile blueprints. It runs entirely in your browser via Go/WASM: load an image by clicking, dropping, or pasting it, and the app turns it into grayscale and then a thresholded black-and-white tile preview. It then builds a Factorio blueprint book with a sub-book for each selected tile type and a blueprint for each selected width, and copies the blueprint string to your clipboard.
 
 ### Demo
