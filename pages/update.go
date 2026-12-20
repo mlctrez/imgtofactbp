@@ -1,54 +1,34 @@
 package pages
 
-import (
-	"github.com/maxence-charriere/go-app/v9/pkg/app"
-	"github.com/mlctrez/goapp-mdc/pkg/banner"
-	"github.com/mlctrez/goapp-mdc/pkg/base"
-	"github.com/mlctrez/goapp-mdc/pkg/button"
-	"github.com/mlctrez/goapp-mdc/pkg/icon"
-)
+import "github.com/maxence-charriere/go-app/v9/pkg/app"
 
-// AppUpdateBanner demonstrates how to wrap banner.Banner to handle go-app OnAppUpdate.
+// AppUpdateBanner shows a dark-mode banner when a newer PWA version is available.
 type AppUpdateBanner struct {
 	app.Compo
-	base.JsUtil
-	bnr *banner.Banner
-}
-
-func (d *AppUpdateBanner) Render() app.UI {
-	if d.bnr == nil {
-		d.bnr = &banner.Banner{
-			Id: "appUpdateBanner", Fixed: true, Centered: true,
-			Text: "A new version is available, refresh to use it?",
-		}
-		d.bnr.Buttons = d.bannerButtons()
-	}
-	return d.bnr
-}
-
-func (d *AppUpdateBanner) bannerButtons() []app.UI {
-	primary := &button.Button{Id: "updateBannerYes", Label: "yes",
-		Icon: string(icon.MIUpdate), Banner: true, BannerAction: "primary"}
-	secondary := &button.Button{Id: "updateBannerNo", Label: "later",
-		Icon: string(icon.MIWatchLater), Banner: true, BannerAction: "secondary"}
-	return []app.UI{primary, secondary}
-}
-
-func (d *AppUpdateBanner) onBannerClose(ctx app.Context, reason string) {
-	switch reason {
-	case "primary": // Yes button
-		ctx.Reload()
-	case "secondary": // Later button
-		// This could SetState for a future time to ask
-	}
-}
-
-func (d *AppUpdateBanner) OnMount(ctx app.Context) {
-	d.bnr.ActionClose(ctx, d.onBannerClose)
+	show bool
 }
 
 func (d *AppUpdateBanner) OnAppUpdate(ctx app.Context) {
 	if ctx.AppUpdateAvailable() {
-		d.bnr.ActionOpen(ctx)
+		d.show = true
 	}
+}
+
+func (d *AppUpdateBanner) Render() app.UI {
+	if !d.show {
+		return app.Div().Class("update-banner hidden")
+	}
+	return app.Div().ID("appUpdateBanner").Class("update-banner").Body(
+		app.Span().Text("A new version is available."),
+		app.Div().Class("update-banner-actions").Body(
+			app.Button().Type("button").Class("btn btn-primary btn-sm").Text("Refresh").
+				OnClick(func(ctx app.Context, e app.Event) {
+					ctx.Reload()
+				}),
+			app.Button().Type("button").Class("btn btn-ghost btn-sm").Text("Later").
+				OnClick(func(ctx app.Context, e app.Event) {
+					d.show = false
+				}),
+		),
+	)
 }

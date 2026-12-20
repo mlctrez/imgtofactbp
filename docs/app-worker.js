@@ -1,8 +1,8 @@
-const cacheName = "app-" + "b449a7f679f3b378ba7e108cd812e83fe239f6a8";
-const resourcesToCache = ["/imgtofactbp","/imgtofactbp/app.css","/imgtofactbp/app.js","/imgtofactbp/manifest.webmanifest","/imgtofactbp/wasm_exec.js","/imgtofactbp/web/app.wasm","/imgtofactbp/web/logo-192.png","/imgtofactbp/web/logo-512.png","/imgtofactbp/web/style.css","https://cdnjs.cloudflare.com/ajax/libs/material-components-web/13.0.0/material-components-web.min.css","https://cdnjs.cloudflare.com/ajax/libs/material-components-web/13.0.0/material-components-web.min.js","https://fonts.googleapis.com/css2?family=Roboto\u0026display=swap","https://fonts.googleapis.com/icon?family=Material+Icons"];
+const cacheName = "app-" + "c841a71848afa1747adfa68474334067435bb842";
+const resourcesToCache = ["/imgtofactbp","/imgtofactbp/app.css","/imgtofactbp/app.js","/imgtofactbp/manifest.webmanifest","/imgtofactbp/wasm_exec.js","/imgtofactbp/web/app.wasm","/imgtofactbp/web/logo-192.png","/imgtofactbp/web/logo-512.png","/imgtofactbp/web/style.css"];
 
 self.addEventListener("install", (event) => {
-  console.log("installing app worker b449a7f679f3b378ba7e108cd812e83fe239f6a8");
+  console.log("installing app worker c841a71848afa1747adfa68474334067435bb842");
 
   event.waitUntil(
     caches
@@ -28,7 +28,7 @@ self.addEventListener("activate", (event) => {
       );
     })
   );
-  console.log("app worker b449a7f679f3b378ba7e108cd812e83fe239f6a8 is activated");
+  console.log("app worker c841a71848afa1747adfa68474334067435bb842 is activated");
 });
 
 self.addEventListener("fetch", (event) => {

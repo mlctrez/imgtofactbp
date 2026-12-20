@@ -8,7 +8,7 @@ import (
 	"github.com/mlctrez/imgtofactbp/components"
 )
 
-// FilePicker hides an input of type file and allows Actions for
+// FilePicker hides an input of type file and dispatches actions on selection.
 type FilePicker struct {
 	app.Compo
 	ID       string
@@ -24,9 +24,6 @@ type Response struct {
 }
 
 // Accept sets the accept attribute.
-//
-// The open file dialog still allows picking any type so
-// the response should be verified.
 func (p *FilePicker) Accept(types string) *FilePicker {
 	p.accept = types
 	return p
@@ -37,48 +34,47 @@ func (p *FilePicker) Open() {
 	app.Window().GetElementByID(p.ID).Call("click")
 }
 
-func (p *FilePicker) readFile(file app.Value) (
-	response *Response, err error) {
-
-	done := make(chan bool)
+// ReadFile asynchronously reads a JS File as a data URL without blocking the UI loop.
+func ReadFile(file app.Value, onDone func(*Response, error)) {
 	reader := app.Window().Get("FileReader").New()
-	reader.Set("onloadend", app.FuncOf(func(this app.Value, args []app.Value) interface{} {
-		done <- true
+	var onLoadEnd app.Func
+	onLoadEnd = app.FuncOf(func(this app.Value, args []app.Value) interface{} {
+		defer onLoadEnd.Release()
+		if reader.Get("error").Truthy() {
+			onDone(nil, errors.New("error reading file"))
+			return nil
+		}
+		onDone(&Response{
+			Name: file.Get("name").String(),
+			Size: file.Get("size").Int(),
+			Type: file.Get("type").String(),
+			Data: reader.Get("result").String(),
+		}, nil)
 		return nil
-	}))
+	})
+	reader.Set("onloadend", onLoadEnd)
 	reader.Call("readAsDataURL", file)
-	<-done
-
-	if reader.Get("error").Truthy() {
-		// TODO: extract real error from reader.Get("error")
-		return nil, errors.New("error reading file")
-	}
-
-	response = &Response{
-		Name: file.Get("name").String(),
-		Size: file.Get("size").Int(),
-		Type: file.Get("type").String(),
-		Data: reader.Get("result").String(),
-	}
-	return
 }
 
 func (p *FilePicker) onChange(ctx app.Context, e app.Event) {
-
 	list, ok := components.ValueHelper{Root: e}.List("target", "files")
 	if !ok {
 		return
 	}
 	for _, fileValue := range list {
-		if file, err := p.readFile(fileValue); err == nil {
-			ctx.NewActionWithValue("FilePicker:file", file, app.Tag{Name: "id", Value: p.ID})
-		} else {
-			fmt.Println("onChange got error", err)
-		}
+		ReadFile(fileValue, func(resp *Response, err error) {
+			if err != nil {
+				fmt.Println("onChange got error", err)
+				return
+			}
+			ctx.NewActionWithValue("FilePicker:file", resp, app.Tag{Name: "id", Value: p.ID})
+		})
 	}
+	// Reset so picking the same file again still triggers change.
+	e.Get("target").Set("value", "")
 }
 
-// Handle registers the function callback for this file picker
+// Handle registers the function callback for this file picker.
 func (p *FilePicker) Handle(ctx app.Context, handler func(file *Response)) {
 	ctx.Handle("FilePicker:file", func(context app.Context, action app.Action) {
 		if response, ok := action.Value.(*Response); ok && action.Tags.Get("id") == p.ID {
